@@ -122,6 +122,7 @@ ol.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .job .ra{margin-left:auto;display:flex;gap:4px}
 .ic{border:1px solid transparent;background:none;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--muted)}
 .ic:hover{border-color:var(--line)}
+a.ic{text-decoration:none;color:var(--accent);font-weight:600}.open+.open{margin-left:18px}
 .ic[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 .more{display:block;margin:14px auto 0}
 
@@ -230,6 +231,10 @@ const store={get(k,d){try{const v=localStorage.getItem("shoreless:"+k);return v?
 const now=()=>Date.now()/1000;
 const days=ts=>ts?(now()-ts)/86400:null;
 const ago=ts=>{if(!ts)return"—";const d=days(ts);return d<1?Math.max(1,Math.round(d*24))+"h":Math.round(d)+"d"};
+/* Opens vouch with this job filled in. The details sit after the #, so they never reach a server. */
+const VOUCH="https://m4roon3d.github.io/vouch/";
+const tailor=(j,cls)=>h("a",{class:cls,target:"_blank",rel:"noopener","aria-label":`Tailor CV for ${j.title}`,
+  href:VOUCH+"#/save/"+encodeURIComponent(JSON.stringify({title:j.title,company:j.company,url:j.url,place:j.location||(j.remote?"Remote":""),stack:j.stack||byId[j.id]?.stack||[]}))},"Tailor CV");
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 
 /* ---------- vocabulary ---------- */
@@ -335,7 +340,7 @@ function vToday(){
       h("div",{},h("dt",{},"Role"),h("dd",{},j.role+(j.level==="Senior+"?" · Senior+":"")+(j.etype?" · "+j.etype:"")))),
     (j.stack||[]).length?h("div",{class:"tags"},stackTags(j,8)):null,
     h("p",{class:"why"},reasons.length?["Ranked here because it ",reasons.flatMap((r,i)=>[i?(i===reasons.length-1?" and ":", "):"",r]),"."]:"Ranked on role and region only. Its description names none of your stack."),
-    h("a",{class:"open",href:j.url,target:"_blank",rel:"noopener"},"Read the full posting ↗"));
+    h("a",{class:"open",href:j.url,target:"_blank",rel:"noopener"},"Read the full posting ↗"),tailor(j,"open"));
   drag(card);
   el.append(h("div",{class:"deck"+(left===1?" last":left===2?" one":"")},card),
     h("div",{class:"acts"},
@@ -405,7 +410,7 @@ function vBrowse(){
           h("span",{class:"ra"},
             st&&st!=="pass"&&st!=="saved"?tag(STAGES.find(s=>s[0]===st)[1]):
               h("button",{class:"ic",type:"button","aria-pressed":String(st==="saved"),onclick:()=>{setStage(j,st==="saved"?null:"saved");paintList()}},st==="saved"?"★ Saved":"☆ Save"),
-            (!st||st==="pass")&&h("button",{class:"ic",type:"button","aria-pressed":String(st==="pass"),onclick:()=>{setStage(j,st==="pass"?null:"pass");paintList()}},st==="pass"?"Passed":"Pass"))))}));
+            (!st||st==="pass")&&h("button",{class:"ic",type:"button","aria-pressed":String(st==="pass"),onclick:()=>{setStage(j,st==="pass"?null:"pass");paintList()}},st==="pass"?"Passed":"Pass"),tailor(j,"ic"))))}));
     if(!L.length)list.append(h("li",{class:"empty"},"No jobs match these filters. Widen the date range or who can apply."));
     more.hidden=L.length<=limit;
   }
@@ -444,7 +449,7 @@ function vPipeline(){
         note,
         h("div",{class:"ctl"},
           h("select",{"aria-label":"Stage",id:"stage-"+id,onchange:e=>{T[id].s=e.target.value;T[id].t=now();saveT();render()}},STAGES.map(([k,n])=>h("option",{value:k,selected:k===key},n))),
-          h("button",{class:"ic",type:"button",onclick:()=>{delete T[id];saveT();render()}},"Remove"))));
+          tailor(j,"ic"),h("button",{class:"ic",type:"button",onclick:()=>{delete T[id];saveT();render()}},"Remove"))));
     });
     if(!mine.length)col.append(h("div",{class:"none"},key==="saved"?"Saved jobs land here.":"—"));
     board.append(col)});
